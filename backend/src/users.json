@@ -1,0 +1,106 @@
+[
+  {
+    "id": "1764743669978",
+    "name": "Test User",
+    "email": "test@test.com",
+    "password": "$2b$10$ZTe//po.47MfvKJwUwDBH.FLU1SPBDqPDQ7zbPeOSFnwDKBy4nRKC",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T06:34:29.978Z"
+  },
+  {
+    "id": "1764743711802",
+    "name": "thrisha",
+    "email": "thrishanaidu@gmail.com",
+    "password": "$2b$10$.Kn3p9Rz7Fl7K.uacHXRO.EsRasPpop.t4ZTf07ebkgpwqCp41CnO",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T06:35:11.802Z",
+    "lastLogin": "2025-12-11T08:14:34.183Z"
+  },
+  {
+    "id": "1764744701207",
+    "name": "thrisha",
+    "email": "thrishanaidu21@gmail.com",
+    "password": "$2b$10$qpgBmQP4PllElWSyCC8IceRsYKMPbERpHIym/9bHTAKT1QuETNERW",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T06:51:41.207Z"
+  },
+  {
+    "id": "1764745172561",
+    "name": "Test User",
+    "email": "test123@test.com",
+    "password": "$2b$10$RdfXAgtPufdcI9hgm7Z2OeZmz3LDWIMtzIxF6XqvGpHBSPnkvC2bq",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T06:59:32.561Z"
+  },
+  {
+    "id": "1764745174566",
+    "name": "thrisha",
+    "email": "thrishanaidu03@gmail.com",
+    "password": "$2b$10$o3yar2.JG1s5Y7cWc.6SP.kU8wowNcRLfQ3nzhkjJGp/vhDPZmh.e",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T06:59:34.566Z"
+  },
+  {
+    "id": "1764745461975",
+    "name": "Real Time User",
+    "email": "test123421@test.com",
+    "password": "$2b$10$Z6.CFG/JzOUfuygpQDCAq.mzDutjXWXOvZv6tM8ztiaPE3qonh5lC",
+    "preferredLanguage": "hi",
+    "createdAt": "2025-12-03T07:04:21.975Z",
+    "lastLogin": "2025-12-03T07:04:23.801Z"
+  },
+  {
+    "id": "1764745571540",
+    "name": "aravind",
+    "email": "thrishan@gmail.com",
+    "password": "$2b$10$UYB62EC.sEAN2VWrvE7ON.Etej9zOFDF..DuCHHvq2j.3ueahpuOe",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T07:06:11.540Z",
+    "lastLogin": null
+  },
+  {
+    "id": "1764746003925",
+    "name": "aravindudaiyar",
+    "email": "thrisharavind@gmail.com",
+    "password": "$2b$10$OAjGdxTZz1TArQgSRtSbP.Wes0hvUvoGZrWPqo/G9hWPdBkYFqxY6",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-03T07:13:23.925Z",
+    "lastLogin": null
+  },
+  {
+    "id": "1764828489147",
+    "name": "stacia",
+    "email": "furtadostacia@gmail.com",
+    "password": "$2b$10$XSdMMWKAno2YN0L4K/luB.IE0auVpGqBydo6z685xR0WT1.stCt6i",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-04T06:08:09.147Z",
+    "lastLogin": "2025-12-04T09:56:22.671Z"
+  },
+  {
+    "id": "1764838097667",
+    "name": "dhanya",
+    "email": "dhanyagowda@gmail.com",
+    "password": "$2b$10$096YMEyqBsK.jqIULC1ozu2hUpmiUdEdCjWgaZi301FdLK5g/F0La",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-04T08:48:17.667Z",
+    "lastLogin": null
+  },
+  {
+    "id": "1764838396282",
+    "name": "Test User 6343",
+    "email": "test6343@test.com",
+    "password": "$2b$10$X.SaAdZaradRT1AzRMP5Vejygcc7.sjtY3tL4JSFSJJfktun.I/Qq",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-04T08:53:16.282Z",
+    "lastLogin": null
+  },
+  {
+    "id": "1764912481048",
+    "name": "varshapatil",
+    "email": "varshapatil@gmail.com",
+    "password": "$2b$10$2/ZHkwNqLihpv04JYxqOlOYWZWZ7wRsXrIsDZUBzi771t00LgkMPq",
+    "preferredLanguage": "en",
+    "createdAt": "2025-12-05T05:28:01.048Z",
+    "lastLogin": "2025-12-05T06:33:18.520Z"
+  }
+]

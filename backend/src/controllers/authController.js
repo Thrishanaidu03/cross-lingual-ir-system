@@ -1,209 +1,221 @@
-const User = require("../models/User");
-const jwt = require("jsonwebtoken");
-const bcrypt = require("bcryptjs");
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const db = require('../simple-db');
 
-// Generate JWT Token
-const generateToken = (id, email, role) => {
-    return jwt.sign(
-        { id, email, role },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRE || "7d" }
-    );
-};
-
-// Set JWT Cookie
-const setTokenCookie = (res, token) => {
-    const options = {
-        expires: new Date(
-            Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
-        ),
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-    };
-    res.cookie("token", token, options);
-};
-
-// Hash password helper
-const hashPassword = async (password) => {
-    const salt = await bcrypt.genSalt(10);
-    return await bcrypt.hash(password, salt);
-};
-
-// Register user
-const register = async (req, res) => {
+class AuthController {
+  // Register new user - REAL-TIME
+  async register(req, res) {
     try {
-        const { name, email, password, preferredLanguage } = req.body;
+      const { name, email, password, preferredLanguage = 'en' } = req.body;
 
-        // Validate input
-        if (!name || !email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Please provide name, email and password",
-            });
-        }
+      console.log('?? REAL-TIME Registration attempt for:', email);
 
-        // Check if user already exists
-        const userExists = await User.findOne({ email });
-        if (userExists) {
-            return res.status(400).json({
-                success: false,
-                message: "User already exists with this email",
-            });
-        }
-
-        // Hash password
-        const hashedPassword = await hashPassword(password);
-
-        // Create user
-        const user = await User.create({
-            name,
-            email: email.toLowerCase(),
-            password: hashedPassword, // Use hashed password
-            preferredLanguage: preferredLanguage || "en",
+      // Validate input
+      if (!name || !email || !password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Name, email, and password are required'
         });
+      }
 
-        // Generate token
-        const token = generateToken(user._id, user.email, user.role);
-
-        // Set cookie
-        setTokenCookie(res, token);
-
-        // Remove password from response
-        user.password = undefined;
-
-        res.status(201).json({
-            success: true,
-            message: "User registered successfully",
-            token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                preferredLanguage: user.preferredLanguage,
-                role: user.role,
-                createdAt: user.createdAt,
-            },
+      // Email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid email address'
         });
-    } catch (error) {
-        console.error("Registration error:", error.message);
-        res.status(500).json({
-            success: false,
-            message: "Server error during registration",
+      }
+
+      // Password validation
+      if (password.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 6 characters'
         });
-    }
-};
+      }
 
-// Login user
-const login = async (req, res) => {
-    try {
-        const { email, password } = req.body;
-
-        // Validate input
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: "Please provide email and password",
-            });
-        }
-
-        // Find user with password
-        const user = await User.findOne({ email: email.toLowerCase() }).select("+password");
-        
-        if (!user) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid credentials",
-            });
-        }
-
-        // Check password
-        const isPasswordMatch = await user.comparePassword(password);
-        if (!isPasswordMatch) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid credentials",
-            });
-        }
-
-        // Generate token
-        const token = generateToken(user._id, user.email, user.role);
-
-        // Set cookie
-        setTokenCookie(res, token);
-
-        // Remove password from response
-        user.password = undefined;
-
-        res.status(200).json({
-            success: true,
-            message: "Login successful",
-            token,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                preferredLanguage: user.preferredLanguage,
-                role: user.role,
-            },
+      // Check if user already exists (case-insensitive)
+      const existingUser = db.findUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({
+          success: false,
+          message: 'This email is already registered. Please login instead.'
         });
-    } catch (error) {
-        console.error("Login error:", error.message);
-        res.status(500).json({
-            success: false,
-            message: "Server error during login",
-        });
-    }
-};
+      }
 
-// Logout user
-const logout = (req, res) => {
-    res.cookie("token", "none", {
-        expires: new Date(Date.now() + 10 * 1000),
-        httpOnly: true,
-    });
-    
-    res.status(200).json({
+      // Hash password
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash(password, salt);
+
+      // Create user
+      const user = db.createUser({
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password: hashedPassword,
+        preferredLanguage
+      });
+
+      // Create JWT token
+      const token = jwt.sign(
+        { id: user.id, email: user.email },
+        'mini-project-secret-key',
+        { expiresIn: '30d' }
+      );
+
+      // Return response
+      const userResponse = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        preferredLanguage: user.preferredLanguage,
+        createdAt: user.createdAt
+      };
+
+      console.log('? REAL-TIME User registered successfully:', email);
+
+      res.status(201).json({
         success: true,
-        message: "Logged out successfully",
-    });
-};
-
-// Get current user profile
-const getMe = async (req, res) => {
-    try {
-        const user = await User.findById(req.user.id);
-        
-        if (!user) {
-            return res.status(404).json({
-                success: false,
-                message: "User not found",
-            });
-        }
-
-        res.status(200).json({
-            success: true,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                preferredLanguage: user.preferredLanguage,
-                role: user.role,
-                createdAt: user.createdAt,
-            },
-        });
+        message: 'Registration successful! Welcome to Cross-Lingual IR System.',
+        token,
+        user: userResponse
+      });
     } catch (error) {
-        console.error("Get profile error:", error.message);
-        res.status(500).json({
-            success: false,
-            message: "Server error",
-        });
+      console.error('? Registration error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Registration failed. Please try again.'
+      });
     }
-};
+  }
 
-module.exports = {
-    register,
-    login,
-    logout,
-    getMe,
-};
+  // Login user - REAL-TIME
+  async login(req, res) {
+    try {
+      const { email, password } = req.body;
+
+      console.log('?? REAL-TIME Login attempt:', email);
+
+      if (!email || !password) {
+        return res.status(400).json({
+          success: false,
+          message: 'Email and password are required'
+        });
+      }
+
+      // Find user (case-insensitive)
+      const user = db.findUserByEmail(email);
+      if (!user) {
+        console.log('? User not found:', email);
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Check password
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        console.log('? Invalid password for:', email);
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid email or password'
+        });
+      }
+
+      // Update last login
+      db.updateUserLogin(email);
+
+      // Create JWT token
+      const token = jwt.sign(
+        { id: user.id, email: user.email },
+        'mini-project-secret-key',
+        { expiresIn: '30d' }
+      );
+
+      // Return response
+      const userResponse = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        preferredLanguage: user.preferredLanguage,
+        createdAt: user.createdAt,
+        lastLogin: user.lastLogin
+      };
+
+      console.log('? REAL-TIME User logged in:', email);
+
+      res.json({
+        success: true,
+        message: 'Login successful! Welcome back.',
+        token,
+        user: userResponse
+      });
+    } catch (error) {
+      console.error('? Login error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Login failed. Please try again.'
+      });
+    }
+  }
+
+  // Get user profile
+  async getProfile(req, res) {
+    try {
+      const user = db.findUserByEmail(req.user.email);
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          message: 'User not found'
+        });
+      }
+
+      const userResponse = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        preferredLanguage: user.preferredLanguage,
+        createdAt: user.createdAt,
+        lastLogin: user.lastLogin
+      };
+
+      res.json({
+        success: true,
+        user: userResponse
+      });
+    } catch (error) {
+      console.error('? Profile error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Failed to get profile'
+      });
+    }
+  }
+
+  // Logout
+  async logout(req, res) {
+    res.json({
+      success: true,
+      message: 'Logout successful'
+    });
+  }
+
+  // Clear all users (for testing only)
+  async clearUsers(req, res) {
+    try {
+      db.clearAllUsers();
+      res.json({
+        success: true,
+        message: 'All users cleared (testing only)'
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: 'Failed to clear users'
+      });
+    }
+  }
+}
+
+module.exports = new AuthController();

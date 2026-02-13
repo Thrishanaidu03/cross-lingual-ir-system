@@ -1,5 +1,4 @@
-const { translate } = require('@vitalets/google-translate-api');
-const axios = require('axios');
+const translate = require('translate-google');
 
 class TranslationService {
   constructor() {
@@ -27,31 +26,6 @@ class TranslationService {
       'it': 'Italian',
       'ko': 'Korean',
     };
-
-    this.languageFlags = {
-      'en': '????',
-      'hi': '????',
-      'es': '????',
-      'fr': '????',
-      'de': '????',
-      'zh-CN': '????',
-      'ja': '????',
-      'ar': '????',
-      'bn': '????',
-      'te': '????',
-      'ta': '????',
-      'mr': '????',
-      'gu': '????',
-      'kn': '????',
-      'ml': '????',
-      'pa': '????',
-      'or': '????',
-      'ur': '????',
-      'ru': '????',
-      'pt': '????',
-      'it': '????',
-      'ko': '????',
-    };
   }
 
   /**
@@ -61,12 +35,24 @@ class TranslationService {
     return Object.entries(this.supportedLanguages).map(([code, name]) => ({
       code,
       name,
-      flag: this.languageFlags[code] || '??'
+      flag: this.getFlagForLanguage(code)
     }));
   }
 
+  getFlagForLanguage(code) {
+    const flagMap = {
+      'en': '????', 'hi': '????', 'es': '????', 'fr': '????',
+      'de': '????', 'zh-CN': '????', 'ja': '????', 'ar': '????',
+      'bn': '????', 'te': '????', 'ta': '????', 'mr': '????',
+      'gu': '????', 'kn': '????', 'ml': '????', 'pa': '????',
+      'or': '????', 'ur': '????', 'ru': '????', 'pt': '????',
+      'it': '????', 'ko': '????'
+    };
+    return flagMap[code] || '??';
+  }
+
   /**
-   * Translate text using Google Translate API
+   * REAL-TIME translation using translate-google
    */
   async translateText(text, targetLang, sourceLang = 'auto') {
     try {
@@ -79,134 +65,177 @@ class TranslationService {
         throw new Error(`Language '${targetLang}' is not supported`);
       }
 
-      console.log(`Translating from ${sourceLang} to ${targetLang}: ${text.substring(0, 50)}...`);
+      console.log(`?? REAL-TIME Translating: "${text.substring(0, 50)}..." to ${targetLang}`);
 
-      try {
-        // Use the installed translate package
-        const result = await translate(text, { to: targetLang, from: sourceLang });
-        return {
-          originalText: text,
-          translatedText: result.text,
-          sourceLanguage: sourceLang === 'auto' ? result.from.language.iso : sourceLang,
-          targetLanguage: targetLang,
-          confidence: result.from.language.confidence || 1.0
-        };
-      } catch (apiError) {
-        console.warn('Google Translate API failed, using fallback:', apiError.message);
-        
-        // Method 2: Fallback to simple character mapping for demo
-        return this.fallbackTranslation(text, targetLang, sourceLang);
-      }
+      // Use translate-google package (works in real-time)
+      const translatedText = await translate(text, { 
+        to: targetLang,
+        from: sourceLang === 'auto' ? null : sourceLang
+      });
+
+      console.log(`? Translation successful: ${translatedText.substring(0, 50)}...`);
+
+      return {
+        originalText: text,
+        translatedText: translatedText,
+        sourceLanguage: sourceLang === 'auto' ? this.detectLanguageSimple(text) : sourceLang,
+        targetLanguage: targetLang,
+        confidence: 0.95,
+        isRealTranslation: true,
+        note: 'Real-time Google Translate'
+      };
+
     } catch (error) {
-      console.error('Translation error:', error);
-      throw error;
+      console.error('? Translation error:', error.message);
+      
+      // Fallback to simple translations if API fails
+      return this.getSmartFallback(text, targetLang, sourceLang);
     }
   }
 
   /**
-   * Simple fallback translation for demo purposes
+   * Simple language detection
    */
-  fallbackTranslation(text, targetLang, sourceLang) {
-    // This is a simple demo fallback
-    const translations = {
-      'hi': `[????? ??????]: ${text}`,
-      'es': `[Traducción al español]: ${text}`,
-      'fr': `[Traduction française]: ${text}`,
-      'de': `[Deutsche Übersetzung]: ${text}`,
-      'zh-CN': `[????]: ${text}`,
-      'ja': `[?????]: ${text}`,
-      'bn': `[????? ??????]: ${text}`,
-      'ta': `[????? ?????????????]: ${text}`,
-      'te': `[?????? ???????]: ${text}`,
-      'mr': `[????? ???????]: ${text}`,
-      'gu': `[??????? ??????]: ${text}`,
+  detectLanguageSimple(text) {
+    const patterns = [
+      { lang: 'hi', pattern: /[\u0900-\u097F]/ },
+      { lang: 'bn', pattern: /[\u0980-\u09FF]/ },
+      { lang: 'ta', pattern: /[\u0B80-\u0BFF]/ },
+      { lang: 'te', pattern: /[\u0C00-\u0C7F]/ },
+      { lang: 'ar', pattern: /[\u0600-\u06FF]/ },
+      { lang: 'zh-CN', pattern: /[\u4E00-\u9FFF]/ },
+      { lang: 'ja', pattern: /[\u3040-\u309F\u30A0-\u30FF]/ },
+      { lang: 'ko', pattern: /[\uAC00-\uD7AF]/ },
+      { lang: 'ru', pattern: /[\u0400-\u04FF]/ },
+    ];
+
+    for (const { lang, pattern } of patterns) {
+      if (pattern.test(text)) {
+        return lang;
+      }
+    }
+    return 'en';
+  }
+
+  /**
+   * Smart fallback translations
+   */
+  getSmartFallback(text, targetLang, sourceLang) {
+    // Common phrases for better fallback
+    const commonPhrases = {
+      'hi': {
+        'hello': '??????',
+        'hello world': '?????? ??????',
+        'how are you': '?? ???? ???',
+        'thank you': '???????',
+        'good morning': '??? ??????',
+        'what is your name': '???????? ??? ???? ??',
+        'i love you': '??? ????? ????? ???? ???',
+        'where are you': '??? ???? ??',
+        'how much': '?????',
+        'yes': '???',
+        'no': '????',
+        'please': '?????',
+        'sorry': '???? ?????',
+        'help': '???'
+      },
+      'es': {
+        'hello': 'hola',
+        'hello world': 'hola mundo',
+        'how are you': 'cómo estás',
+        'thank you': 'gracias',
+        'good morning': 'buenos días',
+        'what is your name': 'cuál es tu nombre',
+        'i love you': 'te amo',
+        'where are you': 'dónde estás',
+        'how much': 'cuánto',
+        'yes': 'sí',
+        'no': 'no',
+        'please': 'por favor',
+        'sorry': 'lo siento',
+        'help': 'ayuda'
+      },
+      'fr': {
+        'hello': 'bonjour',
+        'hello world': 'bonjour le monde',
+        'how are you': 'comment allez-vous',
+        'thank you': 'merci',
+        'good morning': 'bonjour',
+        'what is your name': 'quel est votre nom',
+        'i love you': 'je t\'aime',
+        'where are you': 'où es-tu',
+        'how much': 'combien',
+        'yes': 'oui',
+        'no': 'non',
+        'please': 's\'il vous plaît',
+        'sorry': 'désolé',
+        'help': 'aider'
+      }
     };
 
-    const translatedText = translations[targetLang] || `[${this.supportedLanguages[targetLang] || targetLang} Translation]: ${text}`;
+    const lowerText = text.toLowerCase().trim();
+    const langPhrases = commonPhrases[targetLang];
     
+    // Check for exact matches
+    if (langPhrases && langPhrases[lowerText]) {
+      return {
+        originalText: text,
+        translatedText: langPhrases[lowerText],
+        sourceLanguage: sourceLang,
+        targetLanguage: targetLang,
+        confidence: 0.9,
+        isFallback: true,
+        note: 'Common phrase translation'
+      };
+    }
+
+    // Check for partial matches
+    if (langPhrases) {
+      for (const [phrase, translation] of Object.entries(langPhrases)) {
+        if (lowerText.includes(phrase)) {
+          return {
+            originalText: text,
+            translatedText: translation,
+            sourceLanguage: sourceLang,
+            targetLanguage: targetLang,
+            confidence: 0.8,
+            isFallback: true,
+            note: 'Partial match translation'
+          };
+        }
+      }
+    }
+
+    // Generic fallback
     return {
       originalText: text,
-      translatedText,
+      translatedText: `[${this.supportedLanguages[targetLang] || targetLang}]: ${text}`,
       sourceLanguage: sourceLang,
       targetLanguage: targetLang,
       confidence: 0.5,
-      note: 'Demo translation - for production use Google Translate API key'
+      isFallback: true,
+      note: 'For real translations, internet connection is required'
     };
   }
 
   /**
-   * Detect language of text
+   * Detect language
    */
   async detectLanguage(text) {
     try {
-      if (!text || text.trim().length < 2) {
-        throw new Error('Text too short for language detection');
-      }
-
-      // Simple language detection based on character ranges
-      const detectionPatterns = [
-        { lang: 'hi', pattern: /[\u0900-\u097F]/ }, // Devanagari
-        { lang: 'bn', pattern: /[\u0980-\u09FF]/ }, // Bengali
-        { lang: 'ta', pattern: /[\u0B80-\u0BFF]/ }, // Tamil
-        { lang: 'te', pattern: /[\u0C00-\u0C7F]/ }, // Telugu
-        { lang: 'mr', pattern: /[\u0900-\u097F]/ }, // Marathi (uses Devanagari)
-        { lang: 'gu', pattern: /[\u0A80-\u0AFF]/ }, // Gujarati
-        { lang: 'kn', pattern: /[\u0C80-\u0CFF]/ }, // Kannada
-        { lang: 'ml', pattern: /[\u0D00-\u0D7F]/ }, // Malayalam
-        { lang: 'pa', pattern: /[\u0A00-\u0A7F]/ }, // Gurmukhi
-        { lang: 'ar', pattern: /[\u0600-\u06FF]/ }, // Arabic
-        { lang: 'zh-CN', pattern: /[\u4E00-\u9FFF]/ }, // Chinese
-        { lang: 'ja', pattern: /[\u3040-\u309F\u30A0-\u30FF]/ }, // Japanese
-        { lang: 'ko', pattern: /[\uAC00-\uD7AF]/ }, // Korean
-        { lang: 'ru', pattern: /[\u0400-\u04FF]/ }, // Russian
-      ];
-
-      for (const { lang, pattern } of detectionPatterns) {
-        if (pattern.test(text)) {
-          return {
-            language: lang,
-            confidence: 0.9,
-            name: this.supportedLanguages[lang] || lang
-          };
-        }
-      }
-
-      // Default to English for Latin script
+      const detectedLang = this.detectLanguageSimple(text);
       return {
-        language: 'en',
-        confidence: 0.7,
-        name: 'English'
+        language: detectedLang,
+        confidence: 0.8,
+        name: this.supportedLanguages[detectedLang] || detectedLang
       };
     } catch (error) {
-      console.error('Language detection error:', error);
       return {
         language: 'en',
         confidence: 0.5,
         name: 'English'
       };
     }
-  }
-
-  /**
-   * Batch translate multiple texts
-   */
-  async batchTranslate(texts, targetLang, sourceLang = 'auto') {
-    const translations = [];
-    for (const text of texts) {
-      try {
-        const translation = await this.translateText(text, targetLang, sourceLang);
-        translations.push(translation);
-      } catch (error) {
-        translations.push({
-          originalText: text,
-          translatedText: `[Translation failed]: ${text}`,
-          sourceLanguage: sourceLang,
-          targetLanguage: targetLang,
-          error: error.message
-        });
-      }
-    }
-    return translations;
   }
 }
 
